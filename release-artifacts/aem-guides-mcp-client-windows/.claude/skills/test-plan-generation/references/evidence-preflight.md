@@ -10,6 +10,12 @@ Run this preflight before collecting evidence or drafting a plan. A configured c
 - `git`: inspect a synchronized local clone, a supplied diff, or the relevant GitHub ref. In pre-development with no implementation claim, use `not_applicable` and explain why.
 - `figma`: inspect the supplied design/prototype when design evidence is relevant. If no design evidence is supplied or required, use `not_applicable` and explain why.
 
+Fallback routes before marking a source `unavailable` (record each route tried):
+
+- `live_jira` without Jira MCP: read the issue read-only through a Jira session the user is already signed in to (for example the browser pane's own `/rest/api/2/issue/<key>` call). Do not copy a token out of an environment file into a shell command; the session may refuse it.
+- `product_rag` and `jira_history` without the MCP tools: call `scripts/vm_evidence_call.py` with `--base-url` set to `AEM_STUDIO_URL`; when that is unset, use the backend route recorded in `preflight.product_rag.route` of an earlier `output/uac/*/UAC_EVIDENCE.json` in the same checkout. The offline Chroma route needs the backend package importable (the backend's own virtual environment), not the system Python.
+- Similar human UACs without a Jira token: build the `similar_uacs` comparison from the same read-only JQL run through the signed-in session (resolved Publishing-style tickets with a non-empty Acceptance Criteria field, machine-posted UACs excluded). Record the JQL in `queries` and answer every dimension; `similar_uac_compare.py --corpus` scores short corpus rows low, so a `none_found` from it does not prove there is no similar UAC.
+
 Use only these source statuses:
 
 - `available`: an actual check or evidence call succeeded.

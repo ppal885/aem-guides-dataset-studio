@@ -8898,6 +8898,11 @@ def test_affected_version_not_test_release() -> None:
           uc.affected_version_problems(bad, "", {"versions": ["5.2"], "fixVersions": ["5.2"]}) == [])
     check("a different number does not match (5.2 vs 5.21, 15.2)",
           uc.affected_version_problems("- Guides 5.21 and 15.2 only", "", source) == [])
+    patch = {"versions": ["2611"], "fixVersions": ["2701", "2611.1"]}
+    check("a fix version that extends the affected release (2611.1 for 2611) passes",
+          uc.affected_version_problems("", "- Builds: 2611.1 and 2701 with the fix", patch) == [])
+    check("the affected release still fails next to its fix version",
+          bool(uc.affected_version_problems("", "- Builds: 2611 and 2611.1", patch)))
 
 
 def test_uac_completeness_check() -> None:

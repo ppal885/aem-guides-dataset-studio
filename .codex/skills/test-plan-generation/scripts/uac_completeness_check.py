@@ -696,7 +696,10 @@ def affected_version_problems(uac_text: str, plan_text: str, source: dict | None
             continue
         for name, text in ((UAC_FILE, uac_text or ""), (PLAN_FILE, plan_text or "")):
             for line in text.splitlines():
-                if re.match(r"\s*\*\*Source:", line) or not pattern.search(line) or _REPRO_CONTEXT.search(line):
+                # A later fix release (2611.1 when 2611 is affected) matches the sub-version pattern; it is
+                # where the fix ships, not the affected release.
+                named = [m.group(0) for m in pattern.finditer(line) if m.group(0) not in fixed]
+                if re.match(r"\s*\*\*Source:", line) or not named or _REPRO_CONTEXT.search(line):
                     continue
                 problems.append(f"{name} names {version} as a place to test (\"{line.strip()[:80]}\"), but the bug was "
                                 f"reported in {version} and the fix ships later (fix version: "

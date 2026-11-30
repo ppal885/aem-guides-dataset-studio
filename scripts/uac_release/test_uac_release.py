@@ -846,6 +846,28 @@ class RunnerTests(unittest.TestCase):
         kept = runner.normalize_note("Note: Applies to Native PDF only.\n\n- Acceptance Criteria 01: X.\n", "CONFIRMED")
         self.assertTrue(kept.startswith("Note: Applies to Native PDF only."), "other notes stay")
 
+    def test_doc_research_skill_status_names_are_accepted(self) -> None:
+        ticket = self.out / "PROJ-31"
+        ticket.mkdir()
+        (ticket / "copilot-transcript.md").write_text("uac-doc-researcher ran", encoding="utf-8")
+        finding = {"claim": "x", "source_refs": ["doc:a"], "provenance": {"locator": "https://example.test/a"}}
+        (ticket / common.DOC_RESEARCH_FILE).write_text(
+            json.dumps({"status": "DOC_RESEARCH_COMPLETED", "findings": [finding]}), encoding="utf-8")
+        self.assertEqual(runner.doc_research_problems(ticket, ""), [])
+
+    def test_interactive_folder_needs_no_copilot_transcript(self) -> None:
+        ticket = self.out / "PROJ-32"
+        ticket.mkdir()
+        finding = {"claim": "x", "source_refs": ["doc:a"], "provenance": {"locator": "https://example.test/a"}}
+        result = {"status": "ANSWER_FOUND", "findings": [finding]}
+        (ticket / common.DOC_RESEARCH_FILE).write_text(json.dumps(result), encoding="utf-8")
+        self.assertTrue(any("produced_by" in p for p in runner.doc_research_problems(ticket, "")))
+        result["produced_by"] = "ask_dita_expert probes in a Claude Code session"
+        (ticket / common.DOC_RESEARCH_FILE).write_text(json.dumps(result), encoding="utf-8")
+        self.assertEqual(runner.doc_research_problems(ticket, ""), [])
+        self.assertTrue(any("transcript shows no" in p for p in runner.doc_research_problems(ticket, "prompt")),
+                        "a Copilot run still needs its transcript")
+
     def test_malformed_doc_research_is_a_problem_not_a_crash(self) -> None:
         ticket = self.out / "PROJ-8"
         ticket.mkdir()

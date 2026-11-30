@@ -28,6 +28,7 @@ When development may have started and Jira does not mention a PR:
   - Starling/backend repo for backend/API/service changes.
   - `xmleditor` for XML editor UI/controller/model/service changes.
   - New editor repo for redesigned editor surfaces.
+  - `jui-app` (Node.js output generator) for AEM Sites (new site output), knowledge base and other Node.js-generated output; a publishing fix often has one PR here and one in Starling.
   - `guides-ui-tests` for UI automation coverage and regression hints.
   - `dxml-it-tests` for integration/API/backend regression coverage.
 - If GitHub MCP cannot search or returns no confident PR, ask for the PR URL, branch, commit, or pasted diff only in implementation-review or post-fix stages.
@@ -126,6 +127,7 @@ Relevant clone categories:
 - **Starling/backend**: backend code, APIs, services, persistence, migrations, workflow jobs, upload/reporting endpoints.
 - **xmleditor**: classic XML editor UI, controllers, models, JSON views, dialogs, services, event handling.
 - **new editor**: newer editor surfaces, redesigned panels/dialogs, new editor-specific services or state.
+- **jui-app**: Node.js output generator - which topics are converted, the TOC/project/index steps, link resolution and knowledge base targets for AEM Sites (new site output) and other Node.js-generated output.
 - **guides-ui-tests**: UI automation, Playwright/Selenium/Behave-style coverage, regression selectors, failure history.
 - **dxml-it-tests**: integration/API/backend automation, service contracts, data migration, workflow and publish checks.
 

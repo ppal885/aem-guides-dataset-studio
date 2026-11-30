@@ -1373,6 +1373,81 @@
       "counterexamples_checked": false,
       "equivalence_key": "blocked-action-outcome",
       "status": "SHADOW"
+    },
+    {
+      "probe_id": "MP-039",
+      "pattern_class": "DISCOVERY_PATTERN",
+      "signal_pattern": {
+        "evidence_kind": "CONTRACT",
+        "match": [
+          "incremental publish",
+          "incremental publishing",
+          "selective publish",
+          "selected topics",
+          "regenerate selected",
+          "regeneration",
+          "only the listed topics",
+          "topics are not converted",
+          "steps are skipped",
+          "partial publish",
+          "faster publishing",
+          "publishing time"
+        ],
+        "component_scope": ""
+      },
+      "implied_dimension": {
+        "axis": "DOWNSTREAM_REGRESSION",
+        "candidate_template": "a change to which content an output pipeline converts, or which pipeline steps it runs (selective or incremental publishing, skipped steps, faster generation): QE expects short broad regression points, each a case or criterion: (1) every reference type in the converted content still resolves the same as a full publish - cross-references and their link text, key references, content references (direct and key-based), images, related links, and references inside or out of chunked content; (2) every supported content or topic type; (3) the table of contents or navigation is still built for the whole map, and what a changed title shows before a full publish; (4) metadata and post-generation workflows (propagation, activation, replication properties) are unchanged; (5) the sibling output family that shares the pipeline (old and new site output, other knowledge base targets) has no regression; (6) a speed target: take it from the ticket, a comment or an attached report (a stated claim such as 'one-third faster') before asking it in a TBD, and measure on a build that contains the merged fix."
+      },
+      "provenance": {
+        "source": "HUMAN",
+        "delta_ids": [
+          "QE-EVAL-20261130-OUTPUT-PIPELINE-REGRESSION-01"
+        ],
+        "promotion_state": "VALIDATING",
+        "independent_case_count": 1
+      },
+      "abstraction_note": "Proposed from one QE-accepted UAC for a selective publishing speed-up. The generated UAC covered the selected pages, links to unselected topics, failure handling and chunked maps, but QE added all reference types, all content types, the whole-map table of contents, metadata workflows, the other site output and a one-third speed target that an attached QE report already stated. Testing then found a break in indirect references inside chunked content. Before promotion, QE should check counterexamples, for example a pipeline change that only reorders steps without skipping any.",
+      "normative_invariant": false,
+      "counterexamples_checked": false,
+      "equivalence_key": "output-pipeline-change-regression",
+      "status": "SHADOW"
+    },
+    {
+      "probe_id": "MP-040",
+      "pattern_class": "DISCOVERY_PATTERN",
+      "signal_pattern": {
+        "evidence_kind": "CODE",
+        "match": [
+          "saved in the preset",
+          "saved selection",
+          "selection is saved",
+          "stored in the preset",
+          "preset keeps",
+          "keeps the saved",
+          "saved with the preset",
+          "topics selected to publish",
+          "selected to publish"
+        ],
+        "component_scope": ""
+      },
+      "implied_dimension": {
+        "axis": "ENTRY_POINT",
+        "candidate_template": "a selection or option the user saves on a reusable object (an output preset, a profile, a template) and the change now acts on: list every other route that runs with the same object - collections, bulk or batch runs, scheduled or API runs, other maps that share the preset - and say for each whether the saved value applies there; when the documentation and the code disagree, ask it in a TBD instead of picking one."
+      },
+      "provenance": {
+        "source": "HUMAN",
+        "delta_ids": [
+          "QE-EVAL-20261130-SAVED-SELECTION-ROUTES-01"
+        ],
+        "promotion_state": "VALIDATING",
+        "independent_case_count": 1
+      },
+      "abstraction_note": "Proposed from one review: a topic selection saved in an output preset is kept by the publish service when a request sends none, so a collection run with that preset may publish only the saved topics while the documentation describes a full-map run. Found only by reading the code. Before promotion, QE should check counterexamples, for example an option that each route resets on purpose.",
+      "normative_invariant": false,
+      "counterexamples_checked": false,
+      "equivalence_key": "saved-selection-other-routes",
+      "status": "SHADOW"
     }
   ]
 }

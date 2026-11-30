@@ -63,7 +63,7 @@ clones, or retrieve unrelated RAG before saving the selected Human correction.
 - Use `ask_dita_expert` as the only VM RAG path for AEM Guides, Experience League, DITA, DITA-OT, workflow, release-note, and configuration behaviour facts.
 - The FluffyJaws connector is optional supporting discovery, off by default (`SKILL_FLUFFYJAWS_MODE`). When a mode enables it, follow `references/fluffyjaws-evidence.md`: re-ground every finding into a first-class source; a FluffyJaws finding is never an authority and never becomes an AC on its own (enforced by `fluffyjaws_evidence`).
 - When `SKILL_PATTERN_CHECKS_MODE` is `PATTERN_CHECKS_SUGGEST` (default off), run `python scripts/pattern_check_suggestions.py <ticket-text-file>`. Each returned QE-approved historical check is a `SUPPORTING_DISCOVERY` candidate: research it with current evidence, turn it into a research question, or set it aside as not applicable. A suggestion is never an acceptance criterion by itself. `UNAVAILABLE` means the data file is missing: continue without suggestions and say so.
-- Use Jira MCP first for current Jira facts and historical similar-ticket search. If Jira MCP is unavailable, use pasted Jira, Dynamics, support-case, customer-escalation, log, screenshot, and investigation details; state the evidence source without automatically blocking a pre-development UAC.
+- Use Jira MCP first for current Jira facts and historical similar-ticket search. If Jira MCP is unavailable, read the live issue read-only through a Jira session the user is already signed in to (the browser's own REST calls), never by copying a token out of an environment file; otherwise use pasted Jira, Dynamics, support-case, customer-escalation, log, screenshot, and investigation details; state the evidence source without automatically blocking a pre-development UAC. See `references/evidence-preflight.md` for the backend and similar-UAC fallbacks.
 - Use the Jira MCP `list_attachments` and `download_attachment` tools to pull every attachment to a scratchpad path, then analyse it (Read images/screenshots, open logs and sample content as text). Never describe an attachment's contents from its filename alone.
 - When the Dataset Studio app or local repo is available, use its `jira_qa` related-ticket retrieval as the first historical-learning candidate source, then validate mutable Jira facts with Jira MCP. Treat indexed learning as historical QA evidence only, never as current Jira truth or product documentation.
 - After direct product RAG and Jira-history retrieval, call `query_test_evidence_graph` to evaluate connected findings and discover same-mechanism regressions. Default to shadow influence unless the packet/deployment explicitly enables augment; shadow output cannot change the plan. Never use the graph instead of the required direct calls, and never treat a path ID as evidence.
@@ -393,7 +393,7 @@ Convergence and conversational clarification: after mandated research resolves, 
 
 ### Phase 5 — Inspect Clones And Available Git Changes
 
-- Always inspect every relevant available clone, regardless of lifecycle stage: Starling/backend, xmleditor, new editor, `guides-ui-tests`, and `dxml-it-tests`.
+- Always inspect every relevant available clone, regardless of lifecycle stage: Starling/backend, xmleditor, new editor, `guides-ui-tests`, and `dxml-it-tests`. For AEM Sites (new site output), knowledge base and Node.js-generated output, also search the Node.js output generator repository (`jui-app`): a publishing fix often lands there as well as in Starling, so search every repository for PRs that name the Jira key.
 - Check user-provided workspace roots, environment variables, common teammate paths, and known paths such as `C:\UI TEST\guides-ui-tests` and `C:\UI TEST\dxml-it-tests` before declaring a clone unavailable.
 - Synchronize every relevant clone before code or automation mining. Use `python scripts/sync_evidence_repo.py <absolute-repo-path> --stash-dirty`: it records state, fetches/prunes/tags, stashes dirty tracked and untracked developer work only after safety checks, and pulls only when the branch can fast-forward. Leave the named safety stash intact after a successful update and report its exact OID/ref plus restore command.
 - If a repo is detached, diverged, lacks an upstream, has an in-progress Git operation, contains dirty submodules, or fetch/pull fails, do not reset, merge, rebase, switch branches, or force synchronization. Inspect the verified upstream/default remote ref with read-only Git commands when possible and label worktree-dependent claims provisional.
@@ -936,6 +936,24 @@ or three tickets:
 - **A ticket the ticket rules out** (excluded-ticket, `excluded_tickets`). A related ticket the description or a
   comment calls "not the same defect", "a different issue" or "unrelated" is context, never the Source of a
   criterion. Its check goes to the full test plan or is dropped.
+- **Broad regression for an output-pipeline change** (missed-regression-family, miss probe MP-039). When the fix
+  changes which content an output pipeline converts or which of its steps run (selective or incremental publishing,
+  skipped steps, a speed-up), QE adds short, broad regression points: every reference type still resolves (links and
+  their text, key references, content references, images, references inside chunked content), every supported
+  content type, the table of contents built for the whole map, metadata and post-generation workflows unchanged, and
+  no regression in the sibling output family (old and new site output). These are where testing found the break.
+  Write them as cases of one "still works as before" criterion, or as criteria when QE or a decision asks for them.
+- **A target the sources already state** (tbd-answerable). Before leaving a speed, size or count target as a TBD,
+  read every attached report and comment for a stated claim or target ("the developers' one-third claim"). A target
+  QE or a developer stated is the criterion; `tbd_checks` quotes what the attachment says, never "no target" without
+  reading it.
+- **Measurements made before the fix** (stale-evidence). A timing or result taken on a build made before the fix
+  merged shows the old behaviour only. Say so in the test plan, and ask for a fresh run on a build that contains the
+  merged fix before a criterion relies on it.
+- **A saved selection on a shared object** (miss probe MP-040). When the change acts on a selection or option saved
+  on a preset, profile or template, list every other route that runs with that object (collections, bulk, scheduled
+  or API runs) and say whether the saved value applies there; when the documentation and the code disagree, ask it
+  in a TBD.
 
 **Delivered format - chat and the Jira Acceptance Criteria field.** A list of criteria with optional short
 case sub-points; no ticket title line, no Open Questions section, and at most one short sentence of

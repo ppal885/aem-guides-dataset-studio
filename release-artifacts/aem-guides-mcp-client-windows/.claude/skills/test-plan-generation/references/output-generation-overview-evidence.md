@@ -30,6 +30,8 @@ Select only the branch relevant to the changed behaviour. Example retrieval ques
 
 The overview does not specify an engine-format matrix, per-format selective publishing support, cancellation timing/cleanup, exact terminal states, unknown-input fallback, or a complete role matrix. Resolve these with the linked detailed source and current implementation when material. Do not equate post-publishing workflows with another similarly named control without evidence.
 
+Selective or incremental AEM Sites output (selected topics, sub-maps, chunked maps, baseline versions, and the documented table-of-contents limit) is described on [Incremental output generation](https://experienceleague.adobe.com/en/docs/experience-manager-guides/using/user-guide/map-management-publishing/output-gen/generate-output/single-topic-publishing/generate-output-aem-site); the path sits under `single-topic-publishing`, so a guessed `output-gen/...incremental...` path returns 404.
+
 For task details, follow the page's [Publish Dashboard link](https://experienceleague.adobe.com/en/docs/experience-manager-guides/using/user-guide/map-management-publishing/output-gen/generate-output-publish-dashboard). This link is a discovery lead; that article was not ingested or reviewed in this task.
 
 ## Provenance and index boundary

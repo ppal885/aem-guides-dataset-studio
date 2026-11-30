@@ -494,6 +494,10 @@ CODE_RESEARCHER = "uac-code-researcher"
 ATTACHMENT_RESEARCHER = "uac-attachment-researcher"
 GATE_LOG_FILE = "gate-firing.jsonl"
 DOC_RESEARCH_STATUSES = ("ANSWER_FOUND", "PARTIAL", "NOT_FOUND", "SOURCE_UNAVAILABLE", "CONFLICTED")
+# SKILL.md (Phase 5.5) names the terminal Doc Researcher states DOC_RESEARCH_*; both spellings are one state.
+DOC_RESEARCH_STATUS_ALIASES = {"DOC_RESEARCH_COMPLETED": "ANSWER_FOUND", "DOC_RESEARCH_PARTIAL": "PARTIAL",
+                               "DOC_RESEARCH_UNAVAILABLE": "SOURCE_UNAVAILABLE",
+                               "DOC_RESEARCH_CONFLICTED": "CONFLICTED"}
 DECISION_SECTIONS = ("### What we found", "### Decision needed", "### Impact on the Acceptance Criteria")
 # The last human comment closes the ticket, asks to close it, or asks whether it is still an issue ("closing
 # this as MCP is enabled", "please verify and close", "is this an issue anymore? Please confirm else we should
@@ -640,7 +644,7 @@ def doc_research_problems(ticket_dir: Path, prompt: str) -> list[str]:
     if not isinstance(result, dict):
         return [f"{common.DOC_RESEARCH_FILE} is not a JSON object"]
     problems = []
-    status = result.get("status")
+    status = DOC_RESEARCH_STATUS_ALIASES.get(result.get("status"), result.get("status"))
     findings = result.get("findings") or []
     if not isinstance(findings, list):
         problems.append("UAC Doc Researcher findings must be a list")
@@ -660,6 +664,13 @@ def doc_research_problems(ticket_dir: Path, prompt: str) -> list[str]:
         if cites_doc and not (finding.get("provenance") or {}).get("locator"):
             problems.append(f"UAC Doc Researcher finding {number} cites a doc: source without a provenance locator")
     transcript = ticket_dir / "copilot-transcript.md"
+    if not prompt and not transcript.is_file():
+        # --check-dir on a folder written in an interactive Claude or Codex session: there is no Copilot run to
+        # inspect, so the result must name who produced it instead.
+        if not str(result.get("produced_by") or "").strip():
+            problems.append(f"{common.DOC_RESEARCH_FILE} has no produced_by: name the researcher or the probes that "
+                            "produced it (no Copilot transcript to check)")
+        return problems
     text = transcript.read_text(encoding="utf-8", errors="replace") if transcript.is_file() else ""
     echoed = prompt.count(DOC_RESEARCHER)
     if prompt and prompt in text:
@@ -936,6 +947,13 @@ def research_store_notes(summary: dict) -> list[str]:
 def _researcher_ran(ticket_dir: Path, prompt: str, agent: str) -> bool:
     """True when the Copilot transcript shows the agent running, beyond the prompt's own mentions of it."""
     transcript = ticket_dir / "copilot-transcript.md"
+    if not prompt and not transcript.is_file():
+        # --check-dir on a folder written in an interactive Claude or Codex session: there is no Copilot run to
+        # inspect, so the result must name who produced it instead.
+        if not str(result.get("produced_by") or "").strip():
+            problems.append(f"{common.DOC_RESEARCH_FILE} has no produced_by: name the researcher or the probes that "
+                            "produced it (no Copilot transcript to check)")
+        return problems
     text = transcript.read_text(encoding="utf-8", errors="replace") if transcript.is_file() else ""
     echoed = prompt.count(agent)
     if prompt and prompt in text:
