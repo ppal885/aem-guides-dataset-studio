@@ -224,6 +224,8 @@ _PLAN_SECTION_KEYS = frozenset(
         "lifecycle_coverage",
         "negative_boundary_coverage",
         "nfr_coverage",
+        "requested_regression_coverage",
+        "automation_coverage",
         "product_decisions",
         "product_scope",
         "reference_link_integrity",

@@ -9,7 +9,15 @@ subject authority, protected exact tokens, materiality, and final destination.
 from __future__ import annotations
 
 import re
+import sys
 from collections.abc import Mapping
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import human_line_role  # noqa: E402
 
 
 SCHEMA_VERSION = "aem-guides-contract-facts-v1"
@@ -44,6 +52,9 @@ FACT_CATEGORIES = (
     "EXPLICIT_NEGATIVE_REQUIREMENTS",
     "HUMAN_OPEN_QUESTIONS",
     "ENGINEERING_DESIGN_QUESTIONS",
+    "AUTOMATION_TASK",
+    "QE_REGRESSION_REQUEST",
+    "IMPLEMENTATION_EXPECTATION",
 )
 
 INTEGRITY_DISPOSITIONS = (
@@ -58,6 +69,9 @@ DESTINATIONS = (
     "OUT_OF_SCOPE",
     "SCOPE_RESOLUTION",
     "CONTEXT_ONLY",
+    # Terminal, non-acceptance homes for human lines that are QE work.
+    "AUTOMATION_COVERAGE",
+    "QE_REGRESSION",
 )
 
 SUBJECTS = ("PRODUCT_CONTRACT", "DITA_SEMANTICS", "ACTUAL_IMPLEMENTATION", "CURRENT_UI")
@@ -116,6 +130,8 @@ def _ref_for_destination(fact):
         return fact.get("out_of_scope_ref")
     if destination == "SCOPE_RESOLUTION":
         return fact.get("scope_ref")
+    if destination in ("AUTOMATION_COVERAGE", "QE_REGRESSION"):
+        return fact.get("coverage_ref")
     return fact.get("context_ref")
 
 
@@ -219,6 +235,25 @@ def validate_contract_facts(block, *, open_question_ids=None, source_texts=None)
             problems.append(f"{tag}.open_question_ref {reference!r} is not declared")
         if fact.get("material") is False and destination == "ACCEPTANCE_CRITERION":
             problems.append(f"{tag}: a non-material fact must not be promoted to an AC")
+        role = human_line_role.classify(fact.get("literal", ""))
+        if destination == "ACCEPTANCE_CRITERION" and role in human_line_role.NON_ACCEPTANCE_ROLES:
+            problems.append(
+                f"{tag}: the source line is {role}, not product behaviour; accepted authority does "
+                "not make it an AC. Route it to "
+                + {
+                    human_line_role.AUTOMATION_TASK: "AUTOMATION_COVERAGE",
+                    human_line_role.QE_REGRESSION: "QE_REGRESSION",
+                    human_line_role.SCOPE_CONSTRAINT: "SCOPE_RESOLUTION",
+                    human_line_role.IMPLEMENTATION_EXPECTATION: "CONTEXT_ONLY",
+                }[role]
+            )
+        # The new homes must not become a way to drop a real requirement.
+        problems.extend(
+            f"{tag}: {problem}"
+            for problem in human_line_role.qe_home_problems(
+                destination, fact.get("literal", ""), fact.get("role_reason")
+            )
+        )
 
     expected = [f"CF-{i:02d}" for i in range(1, len(ordered) + 1)]
     if ordered != expected:

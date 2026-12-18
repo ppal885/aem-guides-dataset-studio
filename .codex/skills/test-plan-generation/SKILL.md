@@ -243,7 +243,8 @@ Convergence and conversational clarification: after mandated research resolves, 
   `aem-guides-authoritative-source-coverage-v1`. Atomize the current Jira
   description, each retained comment, and each analysed attachment with retained
   inspected text. Every material atom maps directly to an AC, a concrete
-  out-of-scope disposition, or a genuine decision Open Question through
+  out-of-scope disposition, QE coverage for automation or retest work, or a
+  genuine decision Open Question through
   `contract_facts`; retain non-contract context only with a concrete
   `NOT_MATERIAL` reason. A hypothesis may add investigation, but it must never
   select, narrow, or drop a ticket fact.
@@ -259,6 +260,7 @@ Convergence and conversational clarification: after mandated research resolves, 
 - Never merge a mainline accepted UAC into a hotfix ticket when final Jira evidence explicitly narrows the hotfix. Preserve the release/build boundary, reuse only the stated point-fix behavior for that hotfix, and keep the broader mainline contract as candidate context.
 - Collapse repeated identical UAC blocks deterministically before assigning source IDs; duplicate pasted criteria must not create duplicate ACs, scenarios, evidence weight, or coverage credit.
 - Treat `Automation` sections and automation-PR notes as execution context, not product acceptance clauses. They can prove coverage or expose gaps, but cannot broaden accepted behavior.
+- Decide what each human line IS before deciding where it goes; who wrote it is a separate question. An Acceptance Criteria field can also hold automation work, an area to retest, a scope note or a note on how the fix is built, and none of these becomes an AC even when the UAC is accepted (`human_line_role.classify`, enforced by `contract_fact_extractor`, `disposition_classifier` and `coverage_forcing`). Route automation work to `AUTOMATION_COVERAGE` (disposition `AUTOMATION_TASK`, listed in Automation Coverage), an area named without an expected result to `QE_REGRESSION` (disposition `QE_REGRESSION_ONLY`), a scope note to `SCOPE_RESOLUTION`, and a build note to `CONTEXT_ONLY` as an `IMPLEMENTATION_ORACLE`. Keep every such line visible; never drop it. A line that states a product result stays an AC candidate, including "X is retained" and "no impact on Y". When the wording does not show the role, sending a line to QE coverage needs a `role_reason`.
 - Incident workload observations are not performance SLAs. A repository size, file count, observed duration, 503, CPU/memory spike, or crash proves performance relevance, but pass/fail thresholds require an approved workload, environment, repetitions, percentile, timeout, and resource ceiling. When accepted UAC says no performance change and supplies no threshold, set `performance_contract_complete=false` and ask for the missing oracle instead of inventing one.
 - Do not invent AC, comments, customer impact, linked PRs, or related Jira keys.
 - Assign stable IDs (`AC-01`, `AC-02`, ...) to every acceptance criterion. These IDs are internal traceability only: scenario mappings, manifest `ac_refs`, and lineage keep the `AC-##` form. The human-facing label is spelled out as `Acceptance Criteria 01`, `Acceptance Criteria 02`, ... in every delivered chat block and posted Jira Acceptance Criteria field, because `AC-01` matches Jira's issue-key shape `[A-Z]+-\d+` and is auto-linked and struck through. Write each criterion as an independently testable product contract containing input or precondition, behavior, and observable outcome. The human-facing projection states the named item and its observable result directly; do not write acceptance criteria as generic `Verify...` test instructions, and never use `Verify that the system...`.
@@ -289,8 +291,8 @@ Convergence and conversational clarification: after mandated research resolves, 
   retained inspected text. Each source declares its exact raw text, SHA-256,
   inspection, and completed atomization.
 - Atomize every material source clause and bind it to existing `contract_facts`.
-  Each atom must map directly to an AC, a concrete out-of-scope reason, or a
-  genuine Open Question. Retain non-contract context only as `NOT_MATERIAL` with
+  Each atom must map directly to an AC, a concrete out-of-scope reason, QE
+  coverage for automation or retest work, or a genuine Open Question. Retain non-contract context only as `NOT_MATERIAL` with
   a concrete reason. The gate checks that every source clause is accounted for;
   a selective summary is not a complete atomization.
 - Perform this comparison before `coverage_hypotheses`. Hypotheses, historical

@@ -2,16 +2,27 @@
 
 The manifest block is deliberately versioned and fail-closed. A numbered or
 bulleted issue list is a source contract: every item must be represented in order
-and mapped to a real AC, a real Open Question, or an explicit out-of-scope reason.
+and mapped to a real AC, a real Open Question, an explicit out-of-scope reason, or
+(for automation work and areas to retest) the QE coverage that tracks it.
 """
 
 from __future__ import annotations
 
 import re
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import human_line_role  # noqa: E402
 
 
 SCHEMA_VERSION = "aem-guides-enumerated-requirements-v1"
-DISPOSITIONS = ("COVERED_BY_AC", "OPEN_QUESTION", "OUT_OF_SCOPE")
+DISPOSITIONS = (
+    "COVERED_BY_AC", "OPEN_QUESTION", "OUT_OF_SCOPE", "AUTOMATION_COVERAGE", "QE_REGRESSION",
+)
 _NUMBERED_RE = re.compile(r"(?m)^\s*\d{1,3}[.)]\s+\S")
 _HASH_ITEM_RE = re.compile(r"(?m)^\s*#\s+\S")
 _BULLET_RE = re.compile(r"(?m)^\s*[-*]\s+\S")
@@ -141,7 +152,13 @@ def validate_enumerated_requirements(
             elif known_oq_ids is not None and ref not in known_oq_ids:
                 problems.append(f"{tag}: open_question_ref {ref!r} is not declared")
         elif not str(entry.get("reason", "")).strip():
-            problems.append(f"{tag}: OUT_OF_SCOPE requires a non-empty reason")
+            problems.append(f"{tag}: {disposition} requires a non-empty reason")
+        problems.extend(
+            f"{tag}: {problem}"
+            for problem in human_line_role.qe_home_problems(
+                disposition, entry.get("text", ""), entry.get("role_reason")
+            )
+        )
 
     if isinstance(declared_count, int) and declared_count > 0:
         expected = set(range(1, declared_count + 1))

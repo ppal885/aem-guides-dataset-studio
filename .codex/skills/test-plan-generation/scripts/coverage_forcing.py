@@ -39,7 +39,14 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import human_line_role  # noqa: E402
 
 CATALOG_PATH = Path(__file__).with_name("data") / "ui_feature_surface_catalog.json"
 
@@ -128,6 +135,16 @@ def _acceptance_block(plan_text: str) -> str:
 
 def _ac_lines(plan_text: str) -> list[str]:
     return _ac_items(_acceptance_block(plan_text))
+
+
+def _ac_headings(plan_text: str) -> list[str]:
+    """Titles of criteria written as their own heading ("### AC 07 - Title")."""
+    return [
+        match.group(1).strip()
+        for match in re.finditer(
+            r"(?mi)^\s*#{2,6}\s*((?:AC|Acceptance Criteria)[\s-]*\d+\b.*)$", plan_text or ""
+        )
+    ]
 
 
 def _opt_out_reason(manifest, key: str) -> str:
@@ -426,8 +443,11 @@ def _validate_ac_over_decomposition(manifest, plan_text: str) -> list[str]:
 
 def _validate_no_test_as_ac(manifest, plan_text: str) -> list[str]:
     problems: list[str] = []
-    for line in _ac_lines(plan_text):
-        if any(rx.search(line) for rx in _TEST_AS_AC_RES):
+    for line in _ac_lines(plan_text) + _ac_headings(plan_text):
+        if (
+            any(rx.search(line) for rx in _TEST_AS_AC_RES)
+            or human_line_role.classify(line) == human_line_role.AUTOMATION_TASK
+        ):
             problems.append(
                 "An Acceptance Criterion asserts that a test/automation passes or covers "
                 f"something: {line[:80]!r}. A test is Automation Coverage evidence, never an "

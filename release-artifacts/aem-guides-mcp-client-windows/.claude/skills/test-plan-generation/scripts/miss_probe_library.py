@@ -196,6 +196,11 @@ def effective_status(probe: dict) -> tuple[str, list[str]]:
     return "RETIRED", [f"promotion_state {promotion or '<none>'} is not promotable"]
 
 
+def _probe_family(probe: dict) -> str:
+    """Deduplication family declared by the probe; its id when none is declared."""
+    return str(probe.get("equivalence_key") or probe.get("probe_id") or "")
+
+
 def candidates_for(evidence_pairs: list[tuple[str, str]], library_path: str | Path | None = None) -> list[dict]:
     """Emit LEARNED_PROBE INVESTIGATION_CANDIDATEs for probes matching the evidence.
 
@@ -231,7 +236,9 @@ def candidates_for(evidence_pairs: list[tuple[str, str]], library_path: str | Pa
             "status": "INVESTIGATION_CANDIDATE",
             "requires_more_evidence": True,
             "confidence": 0.5 if status == "ACTIVE" else 0.3,
-            "equivalence_key": f"LEARNED_PROBE:{axis}",
+            # The probe's own family, never its axis: two probes can share an
+            # axis and still ask different questions (see _probe_family).
+            "equivalence_key": f"LEARNED_PROBE:{_probe_family(probe)}",
             "generator": "LEARNED_PROBE",
             "probe_id": probe.get("probe_id", ""),
             "non_authoritative": status == "SHADOW",
@@ -246,7 +253,6 @@ def candidates_for(evidence_pairs: list[tuple[str, str]], library_path: str | Pa
                 "effective_status": "SHADOW",
                 "auto_author_ac": False,
                 "auto_promote": False,
-                "equivalence_key": "LEARNED_PROBE:" + str(probe.get("equivalence_key") or probe.get("probe_id")),
             })
             candidate["technical_basis"] += [
                 "mined-source:" + provenance["source_hash"],

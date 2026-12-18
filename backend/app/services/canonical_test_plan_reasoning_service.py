@@ -113,6 +113,7 @@ from app.core.schemas_canonical_test_plan_runtime import (
     WriterProjectionStatus,
     stable_sha256,
 )
+from app.services import human_line_role
 from app.services.canonical_evidence_service import record_visible_to
 from app.services.dita_construct_semantics_service import (
     detect_dita_semantic_terms,
@@ -1426,6 +1427,8 @@ _DISPOSITION_SECTIONS: dict[CoverageDisposition, str] = {
     CoverageDisposition.OUT_OF_SCOPE: "explicit_out_of_scope",
     CoverageDisposition.INVESTIGATED_AND_REJECTED: "investigated_and_rejected",
     CoverageDisposition.IMPLEMENTATION_ORACLE: "transformation_processing_coverage",
+    CoverageDisposition.AUTOMATION_TASK: "automation_coverage",
+    CoverageDisposition.QE_REGRESSION_ONLY: "requested_regression_coverage",
     CoverageDisposition.TECHNICAL_NOTE: "technical_notes",
     CoverageDisposition.KNOWN_LIMITATION: "known_limitations",
     CoverageDisposition.OPEN_QUESTION: "evidence_gaps",
@@ -2427,11 +2430,13 @@ _C1_REGRESSION_DISPOSITIONS = frozenset(
         CoverageDisposition.GENERATED_OUTPUT_VALIDATION,
         CoverageDisposition.LIFECYCLE_COVERAGE,
         CoverageDisposition.FAILURE_RECOVERY,
+        CoverageDisposition.QE_REGRESSION_ONLY,
     }
 )
 _C1_INVESTIGATION_DISPOSITIONS = frozenset(
     {
         CoverageDisposition.IMPLEMENTATION_ORACLE,
+        CoverageDisposition.AUTOMATION_TASK,
         CoverageDisposition.TECHNICAL_NOTE,
         # Pending product/scope/design decisions and documented limitations
         # are investigation context: never acceptance coverage.
@@ -4081,8 +4086,53 @@ _COVERAGE_BEARING_FACT_TYPES = frozenset(
         ContractFactType.ENGINEERING_DESIGN_QUESTIONS,
         ContractFactType.TERMINOLOGY_CLARIFICATION_REQUIRED,
         ContractFactType.PROBLEM_STATEMENT,
+        ContractFactType.AUTOMATION_TASK,
+        ContractFactType.QE_REGRESSION_REQUEST,
+        ContractFactType.IMPLEMENTATION_EXPECTATION,
     }
 )
+
+# Where a human line goes when its wording shows it is not product behaviour.
+_FACT_TYPE_BY_LINE_ROLE: dict[str, ContractFactType] = {
+    human_line_role.SCOPE_CONSTRAINT: ContractFactType.IN_SCOPE,
+    human_line_role.IMPLEMENTATION_EXPECTATION: (
+        ContractFactType.IMPLEMENTATION_EXPECTATION
+    ),
+    human_line_role.QE_REGRESSION: ContractFactType.QE_REGRESSION_REQUEST,
+    human_line_role.AUTOMATION_TASK: ContractFactType.AUTOMATION_TASK,
+}
+_DISPOSITION_BY_LINE_ROLE_FACT: dict[ContractFactType, CoverageDisposition] = {
+    ContractFactType.AUTOMATION_TASK: CoverageDisposition.AUTOMATION_TASK,
+    ContractFactType.QE_REGRESSION_REQUEST: CoverageDisposition.QE_REGRESSION_ONLY,
+    ContractFactType.IMPLEMENTATION_EXPECTATION: (
+        CoverageDisposition.IMPLEMENTATION_ORACLE
+    ),
+}
+
+
+def _apply_line_role(
+    literal: str, fact_types: list[ContractFactType]
+) -> list[ContractFactType]:
+    """Replace expected behaviour with the line's real role, when it has one.
+
+    Acceptance authority says who may decide; it does not turn a test task, a
+    retest area, a scope note or a design note into product behaviour.
+    """
+    if ContractFactType.DIRECT_EXPECTED_BEHAVIOR not in fact_types:
+        return fact_types
+    role_type = _FACT_TYPE_BY_LINE_ROLE.get(human_line_role.classify(literal))
+    if role_type is None:
+        return fact_types
+    if role_type == ContractFactType.IN_SCOPE:
+        kept = [
+            row
+            for row in fact_types
+            if row
+            not in {ContractFactType.DIRECT_EXPECTED_BEHAVIOR, ContractFactType.IN_SCOPE}
+        ]
+        return [role_type, *kept]
+    # Product names inside a task must not set the ticket's scope.
+    return [role_type]
 
 
 # A capability-shaped Jira request ("Could we add a where-used view?") describes
@@ -5575,6 +5625,8 @@ class CanonicalTestPlanReasoningService:
                         and ContractFactType.PROBLEM_STATEMENT not in fact_types
                     ):
                         fact_types.insert(0, ContractFactType.DIRECT_EXPECTED_BEHAVIOR)
+                    if record.source_type not in _NON_HUMAN_TERMINOLOGY_SOURCES:
+                        fact_types = _apply_line_role(literal, fact_types)
                     for fact_type in fact_types:
                         ambiguous = (
                             fact_type
@@ -5606,12 +5658,23 @@ class CanonicalTestPlanReasoningService:
         # names, but it is not necessarily the ticket's complete accepted
         # UAC.  Treating one as a full accepted contract suppresses adjacent
         # Jira requirements that must remain in the coverage set.
+        # A field that holds only QE or automation work is not a contract either:
+        # it would reject every criterion drawn from the reported problem.
+        types_by_record: dict[str, set[ContractFactType]] = defaultdict(set)
+        for fact in facts:
+            for evidence_id in fact.source_evidence_ids:
+                types_by_record[evidence_id].add(fact.fact_type)
+        non_contract_types = set(_FACT_TYPE_BY_LINE_ROLE.values())
         has_accepted = any(
             record.source_type
             in {
                 EvidenceSourceType.ACCEPTED_UAC,
                 EvidenceSourceType.JIRA_ACCEPTANCE_CRITERIA,
             }
+            and not (
+                types_by_record[record.evidence_id]
+                and types_by_record[record.evidence_id] <= non_contract_types
+            )
             for record in bundle.records
         )
         has_human = any(
@@ -8030,6 +8093,8 @@ class CanonicalTestPlanReasoningService:
                 value and value in fact.literal.casefold() for value in out_scope_values
             ):
                 disposition = CoverageDisposition.OUT_OF_SCOPE
+            elif fact.fact_type in _DISPOSITION_BY_LINE_ROLE_FACT:
+                disposition = _DISPOSITION_BY_LINE_ROLE_FACT[fact.fact_type]
             elif fact.fact_type == ContractFactType.PROBLEM_STATEMENT:
                 # P2: a problem/gap statement is context (Known limitations),
                 # never an acceptance candidate - it establishes the problem,
@@ -10475,6 +10540,8 @@ class CanonicalTestPlanReasoningService:
             "lifecycle_coverage": "Lifecycle coverage",
             "cross_mode_regression": "Cross-mode regression",
             "nfr_coverage": "NFR coverage",
+            "requested_regression_coverage": "Requested regression coverage",
+            "automation_coverage": "Automation coverage",
             "explicit_out_of_scope": "Explicit out of scope",
             "investigated_and_rejected": "Investigated and rejected",
             "technical_notes": "Technical notes",

@@ -571,6 +571,13 @@ def synthesize(manifest: dict | None) -> dict:
     for cand in candidates:
         key = (cand["dimension"], cand.get("equivalence_key") or cand["candidate"])
         if key in kept:
+            # A dropped text must be visible: same family, but different words.
+            if cand["candidate"] != kept[key]["candidate"]:
+                gaps.append(
+                    f"MERGED: {cand.get('probe_id') or cand['hypothesis_id']} into "
+                    f"{kept[key].get('probe_id') or kept[key]['hypothesis_id']} "
+                    f"(equivalence_key {key[1]})"
+                )
             for field in ("technical_basis", "current_evidence"):
                 kept[key][field] = list(dict.fromkeys(kept[key][field] + cand[field]))
         else:

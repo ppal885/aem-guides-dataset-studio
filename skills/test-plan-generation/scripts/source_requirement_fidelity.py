@@ -47,16 +47,25 @@ import copy
 import hashlib
 import math
 import re
+import sys
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import human_line_role  # noqa: E402
 
 
 SCHEMA_VERSION = "aem-guides-source-requirement-ledger-v1"
 AUTHORITATIVE_SOURCE_COVERAGE_SCHEMA = (
     "aem-guides-authoritative-source-coverage-v1"
 )
-DISPOSITIONS = {"AC", "OQ", "OOS"}
+DISPOSITIONS = {"AC", "OQ", "OOS", "AUTOMATION_COVERAGE", "QE_REGRESSION"}
+# Closed by a written reason instead of an AC or Open Question reference.
+_REASON_DISPOSITIONS = {"OOS", "AUTOMATION_COVERAGE", "QE_REGRESSION"}
 AUTHORITIES = {"Proposed", "Confirmed"}
 AUTHORITATIVE_SOURCE_KINDS = {
     "JIRA_DESCRIPTION",
@@ -67,6 +76,8 @@ AUTHORITATIVE_FACT_DESTINATIONS = {
     "ACCEPTANCE_CRITERION",
     "OPEN_QUESTION",
     "OUT_OF_SCOPE",
+    "AUTOMATION_COVERAGE",
+    "QE_REGRESSION",
     "NOT_MATERIAL",
 }
 
@@ -579,6 +590,9 @@ def _fact_destination_ref(fact: Mapping) -> tuple[str, list[str]]:
     if destination == "OUT_OF_SCOPE":
         value = str(fact.get("out_of_scope_ref", "")).strip()
         return destination, [value] if value else []
+    if destination in ("AUTOMATION_COVERAGE", "QE_REGRESSION"):
+        value = str(fact.get("coverage_ref", "")).strip()
+        return destination, [value] if value else []
     return destination, []
 
 
@@ -800,11 +814,19 @@ def validate_authoritative_source_coverage(
             "ACCEPTANCE_CRITERION",
             "OPEN_QUESTION",
             "OUT_OF_SCOPE",
+            "AUTOMATION_COVERAGE",
+            "QE_REGRESSION",
         }:
             problems.append(
                 f"{tag}: every material source fact must map to an AC, a genuine "
-                "Open Question, or an explicit out-of-scope disposition"
+                "Open Question, an explicit out-of-scope disposition, or QE coverage"
             )
+        problems.extend(
+            f"{tag}: {problem}"
+            for problem in human_line_role.qe_home_problems(
+                destination, verbatim, atom.get("role_reason")
+            )
+        )
         fact_refs = _string_list(atom.get("contract_fact_refs"))
         if not fact_refs:
             problems.append(
@@ -838,11 +860,11 @@ def validate_authoritative_source_coverage(
                 refs, open_question_text_by_id, label="Open Question references"
             )
             problems.extend(f"{tag} {problem}" for problem in target_problems)
-        elif destination == "OUT_OF_SCOPE":
+        elif destination in ("OUT_OF_SCOPE", "AUTOMATION_COVERAGE", "QE_REGRESSION"):
             target_text = str(atom.get("reason", ""))
             if not _concrete_reason(target_text):
                 problems.append(
-                    f"{tag}: OUT_OF_SCOPE requires a concrete source-backed reason"
+                    f"{tag}: {destination} requires a concrete source-backed reason"
                 )
 
         for fact_ref in fact_refs:
@@ -1096,6 +1118,8 @@ def validate_manifest(
         "COVERED_BY_AC": "AC",
         "OPEN_QUESTION": "OQ",
         "OUT_OF_SCOPE": "OOS",
+        "AUTOMATION_COVERAGE": "AUTOMATION_COVERAGE",
+        "QE_REGRESSION": "QE_REGRESSION",
     }
     for index, item in enumerate(items):
         tag = f"source_requirement_ledger.items[{index}]"
@@ -1191,12 +1215,18 @@ def validate_manifest(
             target_text, target_failures = _target_text(
                 refs, open_question_text_by_id, label="Open Question references"
             )
-        elif disposition == "OOS":
+        elif disposition in _REASON_DISPOSITIONS:
             reason = str(item.get("reason", ""))
             if not reason.strip():
-                problems.append(f"{tag}: OOS disposition requires a non-empty reason")
+                problems.append(f"{tag}: {disposition} disposition requires a non-empty reason")
             target_text = reason
         problems.extend(f"{tag} {failure}" for failure in target_failures)
+        problems.extend(
+            f"{tag}: {problem}"
+            for problem in human_line_role.qe_home_problems(
+                disposition, item.get("text", ""), item.get("role_reason")
+            )
+        )
 
         atoms = item.get("semantic_atoms")
         if not isinstance(atoms, list) or not atoms:
@@ -1268,7 +1298,7 @@ def validate_manifest(
 
             # Structural validation runs without plan maps; trace validation starts
             # only when the relevant map was provided by run_gates.
-            trace_enabled = disposition == "OOS" or (
+            trace_enabled = disposition in _REASON_DISPOSITIONS or (
                 atom.get("evidence_conflict") is True
                 and open_question_text_by_id is not None
             ) or (
@@ -1301,7 +1331,7 @@ def validate_manifest(
             verbatim, item.get("protected_exact")
         )
         problems.extend(f"{tag}.{problem}" for problem in protected_problems)
-        if disposition == "OOS" or ac_text_by_id is not None or open_question_text_by_id is not None:
+        if disposition in _REASON_DISPOSITIONS or ac_text_by_id is not None or open_question_text_by_id is not None:
             surviving_text = "\n".join(fidelity_targets)
             for exact in protected:
                 if exact not in surviving_text:

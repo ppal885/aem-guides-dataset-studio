@@ -3668,6 +3668,8 @@ def test_component_reference_routing() -> None:
             "scripts/recorded_neighbor_discovery.py",
             "scripts/test_discovery_disposition.py",
             "scripts/test_discovery_pipeline.py",
+            "scripts/human_line_role.py",
+            "scripts/test_human_line_role.py",
             "scripts/test_recorded_neighbor_discovery.py",
             "scripts/test_native_pdf_feature_discovery.py",
             "references/discovery-disposition.md",
@@ -19133,6 +19135,8 @@ def main() -> int:
     check("discovery disposition adversarial suite passes",
           _load("test_discovery_disposition", "test_discovery_disposition.py").run_self_tests())
     _load("test_discovery_pipeline", "test_discovery_pipeline.py").run_tests(check)
+    check("human line role suite passes",
+          _load("test_human_line_role", "test_human_line_role.py").run_self_tests())
     test_offline_retrieval()
     test_dimension_synthesizer()
     test_evidence_provenance()

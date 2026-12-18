@@ -19,6 +19,10 @@ Dispositions:
                           itself is the requirement.
   DIAGNOSTIC_CHECK      - a signal that aids triage (e.g. "no exception in the log").
   AUTOMATION_GAP        - a coverage gap to fill in automation.
+  AUTOMATION_TASK       - automation work a human asked for; tracked in Automation
+                          Coverage, never an AC.
+  QE_REGRESSION_ONLY    - an area a human asked QE to retest, with no accepted
+                          product result; tracked as regression coverage, never an AC.
   NFR_RISK              - performance/scale/resource risk.
   OPEN_QUESTION         - unresolved product decision.
   OUT_OF_SCOPE          - proven not in scope.
@@ -27,6 +31,15 @@ Generic only (no domain/construct rules). Stdlib only.
 """
 
 import re
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+import human_line_role  # noqa: E402
+
 
 DISPOSITIONS = (
     "ACCEPTANCE_CONTRACT",
@@ -53,6 +66,8 @@ DISPOSITIONS = (
     "IMPLEMENTATION_ORACLE",
     "DIAGNOSTIC_CHECK",
     "AUTOMATION_GAP",
+    "AUTOMATION_TASK",
+    "QE_REGRESSION_ONLY",
     "NFR_RISK",
     "SECONDARY_DEFECT",
     "OPEN_QUESTION",
@@ -114,6 +129,17 @@ def validate_disposition(entry):
             f"describes WHAT the product does; reclassify as IMPLEMENTATION_ORACLE (or set "
             f"internal_contract_is_requirement:true if the internal contract IS the requirement)"
         )
+    # What the line IS decides this, not who wrote it: an accepted Acceptance Criteria
+    # field can still hold automation work, a scope note or an area to retest.
+    role = human_line_role.classify(entry.get("statement", ""))
+    if disp in ("ACCEPTANCE_CONTRACT", "PROPOSED_ACCEPTANCE_CONTRACT") \
+            and role in human_line_role.NON_ACCEPTANCE_ROLES \
+            and not (role == human_line_role.IMPLEMENTATION_EXPECTATION
+                     and entry.get("internal_contract_is_requirement")):
+        problems.append(
+            f"{tag}: the statement is {role}, not product behaviour, so it cannot be {disp}; "
+            f"use {human_line_role.DISPOSITION_BY_ROLE[role]}"
+        )
     # An implementation oracle or a secondary defect must not be routed to a product AC.
     if disp in ("IMPLEMENTATION_ORACLE", "SECONDARY_DEFECT") and entry.get("maps_to_ac"):
         problems.append(f"{tag}: a {disp} must not map to a product Acceptance Criterion")
@@ -121,6 +147,7 @@ def validate_disposition(entry):
         "SEMANTIC_REGRESSION", "STRUCTURAL_REGRESSION", "REFERENCE_REGRESSION",
         "REGRESSION_COVERAGE", "IMPLEMENTATION_ORACLE", "TECHNICAL_NOTE",
         "INVESTIGATED_AND_REJECTED", "OUT_OF_SCOPE", "UNSUPPORTED_INFERENCE",
+        "AUTOMATION_GAP", "AUTOMATION_TASK", "QE_REGRESSION_ONLY",
     ) and entry.get("maps_to_ac"):
         problems.append(f"{tag}: {disp} is not an Acceptance Contract and must not map to an AC")
     if disp in ("OPEN_QUESTION", "PRODUCT_SCOPE_QUESTION", "ENGINEERING_DESIGN_DECISION") \

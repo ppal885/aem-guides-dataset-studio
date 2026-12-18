@@ -79,6 +79,8 @@ _CANONICAL_SECTION_TITLES = {
     "lifecycle_coverage": "Lifecycle coverage",
     "cross_mode_regression": "Cross-mode regression",
     "nfr_coverage": "NFR coverage",
+    "requested_regression_coverage": "Requested regression coverage",
+    "automation_coverage": "Automation coverage",
     "explicit_out_of_scope": "Explicit out of scope",
     "investigated_and_rejected": "Investigated and rejected",
     "technical_notes": "Technical notes",

@@ -74,6 +74,13 @@ source, literal wording, destination, and destination reference agree. The
 atom's required terms and protected identifiers must survive in its mapped AC,
 Open Question, or explicit out-of-scope reason.
 
+Automation work and an area to retest without an expected result are material but
+are not acceptance behaviour. Give the atom and its contract fact the destination
+`AUTOMATION_COVERAGE` or `QE_REGRESSION`, a `reason` that keeps the source wording,
+and (on the fact) a `coverage_ref` naming the section that tracks it. If the wording
+does not show that role, add a `role_reason`; a product result still needs an AC or
+an Open Question. Enumerated list items and the source ledger use the same two names.
+
 Use `NOT_MATERIAL` only for source context that is not a ticket contract. It
 requires a concrete `materiality_reason` and cannot reference `contract_facts`.
 It does not permit an unclassified source clause to disappear.

@@ -344,6 +344,11 @@ class ContractFactType(StrEnum):
     # problem - never a particular solution - so it is context, never an
     # acceptance contract on its own.
     PROBLEM_STATEMENT = "PROBLEM_STATEMENT"
+    # Human lines that are not product behaviour, whoever wrote them: work on
+    # the test suite, an area to retest, and how the fix will be built.
+    AUTOMATION_TASK = "AUTOMATION_TASK"
+    QE_REGRESSION_REQUEST = "QE_REGRESSION_REQUEST"
+    IMPLEMENTATION_EXPECTATION = "IMPLEMENTATION_EXPECTATION"
 
 
 class ContractPreservationState(StrEnum):
@@ -1134,6 +1139,9 @@ class CoverageDisposition(StrEnum):
     ACCEPTANCE_TBD = "ACCEPTANCE_TBD"
     ENGINEERING_DESIGN_DECISION = "ENGINEERING_DESIGN_DECISION"
     IMPLEMENTATION_ORACLE = "IMPLEMENTATION_ORACLE"
+    # Terminal homes for requested QE work; neither can ever promote to an AC.
+    AUTOMATION_TASK = "AUTOMATION_TASK"
+    QE_REGRESSION_ONLY = "QE_REGRESSION_ONLY"
     TECHNICAL_NOTE = "TECHNICAL_NOTE"
     KNOWN_LIMITATION = "KNOWN_LIMITATION"
     INVESTIGATED_AND_REJECTED = "INVESTIGATED_AND_REJECTED"
@@ -4342,6 +4350,7 @@ class CoverageDispositionRecord(BaseModel):
             )
         if self.coverage_class == "INVESTIGATION" and self.disposition not in {
             CoverageDisposition.IMPLEMENTATION_ORACLE,
+            CoverageDisposition.AUTOMATION_TASK,
             CoverageDisposition.TECHNICAL_NOTE,
             CoverageDisposition.OPEN_QUESTION,
             CoverageDisposition.PRODUCT_SCOPE_QUESTION,
